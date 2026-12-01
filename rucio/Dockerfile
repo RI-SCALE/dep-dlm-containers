@@ -19,3 +19,6 @@ ARG POLICY_PKG_VERSION=0.1.0
 ARG POLICY_PKG_SHA256=97737c024a16bee2420a647c14cf4426e66e51ea15fef90ddae178c35b7fac11
 RUN python3 -m pip install --no-cache-dir --no-deps --root-user-action=ignore \
     "https://github.com/RI-SCALE/rucio-opa-policy-package/releases/download/v${POLICY_PKG_VERSION}/rucio_opa_v1_policy-${POLICY_PKG_VERSION}-py3-none-any.whl#sha256=${POLICY_PKG_SHA256}"
+
+# DB bootstrap (Design-010): run by the testbed's and deployment's bootstrap Job
+COPY --chmod=0755 files/bootstrap-db.py /scripts/bootstrap-db.py
