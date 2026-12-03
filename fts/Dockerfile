@@ -1,16 +1,18 @@
-# FTS3 server and REST with DEP DLM's davix/gfal2/FTS3 changes.
-# fts-rest-flask source patches are not baked in: deployments mount them at
-# runtime over /tmp/fts-rest-flask/src (made against v${FTS_VERSION}).
+# FTS3 server and REST on the FTS egi branches with DEP DLM's S3 changes
+# (FTS-2467: per-storage S3 region/SigV4, asymmetric token/cloud_storage
+# transfers) and the davix/gfal2 SigV4 header signing.
 FROM almalinux:9 AS builder
 
-# FTS_VERSION: fts-rest-flask tag (and the image's readable tag)
+# FTS_VERSION: upstream base of the egi branches (the image's readable tag)
 # DAVIX_COMMIT: upstream, SigV4 header signing (cern-fts/davix#150)
 # GFAL2_COMMIT: fork, SIGV4_HEADER_MODE (cern-fts/gfal2#28)
-# FTS3_COMMIT: fork, 3.14.x-release (v3.14.0-65) + token/S3 fixes
-ARG FTS_VERSION=3.14.4
+# FTS3_COMMIT: fork, egi + FTS-2467 (nramosga/fts3 FTS-2467-egi)
+# FTS_REST_COMMIT: fork, egi + FTS-2467 (nramosga/fts-rest-flask FTS-2467-egi)
+ARG FTS_VERSION=3.14.1
 ARG DAVIX_COMMIT=3198e7fee2ccbd60ba36d8408eb112f8445e99b8
 ARG GFAL2_COMMIT=bb4f21123a1353f7fc66d45785c9b6f699d1efd8
-ARG FTS3_COMMIT=9d05b26d3d7c68fc0a0f1c781b91b4683562b840
+ARG FTS3_COMMIT=c6b11579e956cebba8a2d7a5241da84d0a512d25
+ARG FTS_REST_COMMIT=b675e3d52787827f16091e007d1bd2fc65507690
 
 RUN dnf install -y epel-release && \
     /usr/bin/crb enable && \
@@ -54,8 +56,10 @@ RUN git clone https://gitlab.cern.ch/nramosga/fts3.git /tmp/fts3 && \
     cmake --install /tmp/fts3/build && \
     rm -rf /tmp/fts3
 
-RUN git clone https://gitlab.cern.ch/fts/fts-rest-flask.git /tmp/fts-rest-flask && \
-    git -C /tmp/fts-rest-flask checkout "v${FTS_VERSION}" && \
+# The fork may lack upstream tags, so setuptools_scm gets the version.
+RUN git clone https://gitlab.cern.ch/nramosga/fts-rest-flask.git /tmp/fts-rest-flask && \
+    git -C /tmp/fts-rest-flask checkout "${FTS_REST_COMMIT}" && \
+    export SETUPTOOLS_SCM_PRETEND_VERSION="${FTS_VERSION}" && \
     pip3 install --no-cache-dir setuptools_scm && \
     pip3 install --no-cache-dir -r /tmp/fts-rest-flask/requirements.in && \
     pip3 install --no-cache-dir cryptography && \
