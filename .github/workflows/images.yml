@@ -1,10 +1,10 @@
 name: images
 
-# Pull requests and main lint, build every image without pushing (main
-# warms the build cache) and pull requests scan them. Releases call this
-# workflow with publish: true: images are pushed, tagged with the full
-# commit SHA (what consumers pin) and <upstream>-dep.X.Y.Z, each with
-# build provenance and an SPDX SBOM attestation.
+# Pull requests lint, build and scan every image without pushing. Pushes to
+# main also publish dev images: tagged with the full commit SHA (what
+# consumers pin) and `edge`. Releases call this workflow with publish: true
+# and add <upstream>-dep.X.Y.Z. Published images carry build provenance and
+# an SPDX SBOM attestation.
 on:
   pull_request:
   push:
@@ -20,7 +20,7 @@ permissions:
 
 env:
   PREFIX: ghcr.io/ri-scale/dep-dlm-containers
-  PUSH: ${{ inputs.publish == true }}
+  PUSH: ${{ inputs.publish == true || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 
 jobs:
   check:
@@ -35,7 +35,6 @@ jobs:
       - run: make check
 
   scan:
-    if: github.event_name == 'pull_request' || inputs.publish
     name: scan ${{ matrix.image.name }}
     strategy:
       fail-fast: false
@@ -118,7 +117,7 @@ jobs:
           retention-days: 1
 
   merge:
-    if: inputs.publish
+    if: inputs.publish || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: [check, scan, build]
     name: manifest ${{ matrix.image.name }}
     strategy:
@@ -162,6 +161,7 @@ jobs:
           images: ${{ env.PREFIX }}/${{ matrix.image.name }}
           tags: |
             type=sha,prefix=,format=long
+            type=edge,branch=main
             type=semver,pattern={{version}},prefix=${{ steps.upstream.outputs.version }}-dep.
       - id: manifest
         working-directory: /tmp/digests
