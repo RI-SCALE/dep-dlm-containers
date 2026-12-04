@@ -7,12 +7,12 @@ FROM almalinux:9 AS builder
 # DAVIX_COMMIT: upstream, SigV4 header signing (cern-fts/davix#150)
 # GFAL2_COMMIT: fork, SIGV4_HEADER_MODE (cern-fts/gfal2#28)
 # FTS3_COMMIT: fork, egi + FTS-2678, egi schema, token-daemon backports from 3.14.x (nramosga/fts3 dep-egi-token-fixes)
-# FTS_REST_COMMIT: fork, egi + #3 (nramosga/fts-rest-flask fix/3-issuer-verbatim-egi)
+# FTS_REST_COMMIT: fork, egi + #3, managed tokens by default for testing (nramosga/fts-rest-flask dep-egi-token-fixes)
 ARG FTS_VERSION=3.14.1
 ARG DAVIX_COMMIT=3198e7fee2ccbd60ba36d8408eb112f8445e99b8
 ARG GFAL2_COMMIT=bb4f21123a1353f7fc66d45785c9b6f699d1efd8
 ARG FTS3_COMMIT=1a578c6da777f51a359c944147b3955e2759af16
-ARG FTS_REST_COMMIT=65803fcabe4d7a4cec8884d8642614fa9bffdbd9
+ARG FTS_REST_COMMIT=a0a401592760a634f9767e37b743a60ca5e192a0
 
 RUN dnf install -y epel-release && \
     /usr/bin/crb enable && \
