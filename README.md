@@ -15,12 +15,12 @@ Developed within RI-SCALE WP2 (DEP data lifecycle management).
 | --- | --- | --- |
 | `rucio-server` | `rucio/rucio-server` | Policy package; gfal2 with http, xrootd and file plugins, for direct mode (conveyor and reaper inside the server) |
 | `rucio-daemons` | `rucio/rucio-daemons` | Policy package (gfal2 is already upstream) |
-| `fts` | FTS3, fts-rest-flask | FTS3 and gfal2 from forks (token and S3 SigV4 header fixes), davix with SigV4 header signing |
+| `fts` | FTS3, fts-rest-flask (`egi` branches) | FTS3 and fts-rest-flask from forks of the `egi` branches (S3 region/SigV4 per storage, asymmetric token/S3 transfers, token fixes), gfal2 from a fork (`SIGV4_HEADER_MODE`), davix with SigV4 header signing |
 
 Published as `ghcr.io/ri-scale/dep-dlm-containers/<image>`. Test-only and
 storage-side images (the `rucio-client` test runner, Teapot, Keycloak) stay
-in the testbed for now. Rucio and fts-rest-flask source patches are not
-baked in; the deployments mount them at runtime.
+in the testbed for now. Rucio source patches are not baked in; the
+deployments mount them at runtime. FTS changes are built into the image.
 
 ## Building
 
@@ -41,16 +41,17 @@ docker build rucio --build-arg RUCIO_COMPONENT=daemons -t rucio-daemons
 docker build fts -t fts
 ```
 
-Versions (Rucio release, policy package and its SHA-256, FTS sources) are
-build args with pinned defaults in the Dockerfiles.
+Versions (Rucio release, policy package and its SHA-256, FTS sources as
+commit SHAs) are build args with pinned defaults in the Dockerfiles.
 
 ## Releasing
 
-Pull requests and `main` lint and build every image without pushing; pull
-requests also scan each for secrets (fail) and fixable HIGH/CRITICAL
-vulnerabilities (reported). A `vX.Y.Z` tag builds, scans and publishes all
-images (`release.yml` → `images.yml`), each with build provenance and SPDX
-SBOM attestations, and creates the GitHub Release:
+Pull requests lint, build and scan every image without pushing: secrets
+fail the build, fixable HIGH/CRITICAL vulnerabilities are reported. Pushes
+to `main` also publish dev images (commit SHA and `edge`), so the testbed
+can try changes before a release. A `vX.Y.Z` tag builds, scans and
+publishes all images (`release.yml` → `images.yml`), each with build
+provenance and SPDX SBOM attestations, and creates the GitHub Release:
 
 ```bash
 git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
@@ -58,8 +59,9 @@ git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
 
 | Tag | Example | Use |
 | --- | --- | --- |
-| Full commit SHA | `rucio-server:<sha>` | What consumers pin; never moves |
+| Full commit SHA | `fts:<sha>` | What consumers pin; never moves |
 | Release | `rucio-server:41.2.1-dep.0.1.0` | Readable; can't be mistaken for an upstream release |
+| `edge` | `fts:edge` | Latest `main` build; moves, for trying things out only |
 
 There is no `latest` and no plain upstream version tag. The OCI labels record
 the source repository and commit.
@@ -82,4 +84,5 @@ gh attestation verify oci://ghcr.io/ri-scale/dep-dlm-containers/fts:<sha> --repo
 
 A release that fails in the testbed is replaced by the next patch version.
 Forked components are temporary: each change references its upstream pull
-request (e.g. cern-fts/gfal2#28) and moves back to upstream once released.
+or merge request (e.g. cern-fts/gfal2#28, fts3 !98, fts-rest-flask !131)
+and moves back to upstream once merged.
